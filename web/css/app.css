@@ -638,6 +638,10 @@ body.login-page { display: grid; place-items: center; min-height: 100dvh; paddin
 .mh-text { width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-primary);
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-m); padding: 10px; resize: vertical; min-height: 220px; }
 .mh-warn { color: var(--text-secondary); border-left: 3px solid var(--warning); padding-left: 10px; }
+.mh-global summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.mh-global summary::before { content: "▸"; color: var(--text-muted); }
+.mh-global[open] summary::before { content: "▾"; }
+.mh-global pre { font: 12px/1.5 var(--mono); background: var(--surface-2); border-radius: var(--r-s); padding: 10px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---------- Incidentes ---------- */
 .inc-list { list-style: none; margin: var(--gap) 0 0; padding: 0; }

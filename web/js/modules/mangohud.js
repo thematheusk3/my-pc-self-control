@@ -61,6 +61,17 @@ function mount(el, a) {
       <div class="note mh-warn" data-gov hidden><b>O GOverlay está aberto no PC.</b> Ele reescreve o arquivo inteiro quando
         salva (e às vezes ao abrir), apagando o que foi mudado aqui. Feche o GOverlay para usar esta página.</div>
       <div data-game></div>
+      <details class="note mh-global" data-global>
+        <summary data-global-sum>Mostrar o HUD em todos os jogos</summary>
+        <p>Sem isso, cada jogo precisa da opção de inicialização <code>mangohud %command%</code> na Steam
+          (Propriedades → Opções de inicialização). Para ligar em todos de uma vez, rode no PC:</p>
+        <pre><code>mkdir -p ~/.config/environment.d
+echo MANGOHUD=1 &gt; ~/.config/environment.d/mangohud.conf</code></pre>
+        <p>Depois saia e entre de novo na sessão (ou reinicie o PC). Para tirar, apague esse arquivo.
+          Programas que não devem mostrar o HUD vão na lista <code>blacklist=</code> do arquivo do MangoHud.
+          Jogos de 32 bits precisam também do pacote <code>lib32-mangohud</code>.
+          Se o HUD continuar sem aparecer, veja se "Esconder o HUD" está desmarcado.</p>
+      </details>
       <p class="note">As mudanças vão direto para o arquivo e o MangoHud recarrega sozinho: o HUD do jogo aberto muda em
         um ou dois segundos. Se não mudar, aperte <b>Shift esquerdo + F4</b> no jogo. O GOverlay usa o mesmo arquivo — se você
         salvar algo lá depois, ele sobrescreve o que foi feito aqui.</p>
@@ -214,6 +225,9 @@ function render() {
   const label = f => f.scope === "global" ? `${f.name} (todos os jogos)` : f.scope === "app" ? `${f.name} (só um jogo)` : f.name;
   sel.innerHTML = st.files.map(f => `<option value="${esc(f.name)}" ${f.name === st.file ? "selected" : ""}>${esc(label(f))}</option>`).join("");
   $("[data-hide]", el).checked = !!o.no_display && o.no_display !== "0";
+  $("[data-global-sum]", el).innerHTML = st.global_env
+    ? `${ic("check")} Ligado em todos os jogos <span class="muted">(${esc(st.global_env)})</span>`
+    : "Mostrar o HUD em todos os jogos";
 
   const pos = o.position || "top-left";
   for (const b of $$("[data-p]", el)) b.setAttribute("aria-pressed", b.dataset.p === pos);
@@ -262,7 +276,8 @@ function renderGame() {
   } else if (!g.live && g.enabled === false) {
     html += `<div class="note">A leitura de FPS está desligada, então o painel não sabe se o HUD está no jogo. Ela pode ser ligada na Visão geral.</div>`;
   } else if (!g.live) {
-    html += `<div class="note">O jogo não parece estar com o MangoHud. Na Steam, use a opção de inicialização <code>mangohud %command%</code>.</div>`;
+    html += `<div class="note">O jogo não parece estar com o MangoHud. Na Steam, use a opção de inicialização <code>mangohud %command%</code>
+      ou ligue para todos os jogos (veja abaixo).</div>`;
   }
   box.innerHTML = html;
   $("[data-switch]", box)?.addEventListener("click", e => { file = e.target.dataset.switch; undo = []; load(); });

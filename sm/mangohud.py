@@ -48,6 +48,30 @@ def version() -> str | None:
     return _version or None
 
 
+RX_GLOBAL = re.compile(r"^\s*(?:export\s+)?MANGOHUD\s*=\s*[\"']?1[\"']?\s*$", re.M)
+
+
+def _env_files() -> list:
+    """Onde o MANGOHUD=1 pode estar ligado para a sessão inteira (todos os jogos)."""
+    from glob import glob
+    from .desktop import HOME
+    pats = [f"{HOME}/.config/environment.d/*.conf", "/etc/environment.d/*.conf", "/etc/environment",
+            f"{HOME}/.config/plasma-workspace/env/*.sh", "/etc/profile.d/*.sh"]
+    return [p for pat in pats for p in sorted(glob(pat))]
+
+
+def global_env() -> str | None:
+    """Arquivo que liga o MangoHud em todos os jogos (MANGOHUD=1), ou None."""
+    for p in _env_files():
+        try:
+            with open(p, errors="replace") as fh:
+                if RX_GLOBAL.search(fh.read(MAX_TEXT)):
+                    return p
+        except OSError:
+            pass
+    return None
+
+
 def goverlay_running() -> bool:
     from pathlib import Path
     for d in Path("/proc").iterdir():
@@ -139,6 +163,7 @@ def state(name: str | None = None) -> dict:
     _, managed = parse(block.replace(BEGIN, "").replace(END, "")) if block else ({}, [])
     return {
         "installed": installed(), "version": version(), "goverlay": bool(shutil.which("goverlay")), "goverlay_running": goverlay_running(),
+        "global_env": global_env(),
         "dir": str(CONF_DIR), "file": path.name, "path": str(path), "exists": path.exists(),
         "scope": scope(path.name), "files": files(),
         "options": opts, "order": order, "managed": managed,

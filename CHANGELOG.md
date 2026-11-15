@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3 — 2026-11-10
+- Aba MangoHud: instrução para mostrar o HUD em **todos os jogos** (`MANGOHUD=1` em `~/.config/environment.d/mangohud.conf`),
+  sem precisar de `mangohud %command%` em cada jogo. O painel detecta quando já está ligado (environment.d, `/etc/environment`,
+  env do Plasma, `/etc/profile.d`) e mostra de qual arquivo vem. O aviso de "jogo sem MangoHud" aponta para essa instrução.
+
 ## 0.6.2 — 2026-11-08
 - Sensores/Ventoinha: a dica de "nenhuma ventoinha" mandava a BC-250 (ASRock) carregar o `nct6775`, que não atende o chip
   dela. Agora reconhece a BC-250 (Nuvoton NCT6686D → driver `nct6687`), diz se o módulo existe para o kernel em uso ou se

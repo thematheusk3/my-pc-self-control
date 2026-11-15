@@ -1,2 +1,2 @@
 """self-monitoring: painel de monitoramento local da máquina."""
-__version__ = "0.6.2"
+__version__ = "0.6.3"

@@ -141,3 +141,28 @@ class ShortcutTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GlobalEnvTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.orig = mh._env_files
+
+    def tearDown(self):
+        mh._env_files = self.orig
+
+    def _with(self, text):
+        p = self.dir / "x.conf"
+        p.write_text(text)
+        mh._env_files = lambda: [str(self.dir / "faltando.conf"), str(p)]
+        return str(p)
+
+    def test_detects_mangohud_1(self):
+        for text in ("MANGOHUD=1\n", "# x\nexport MANGOHUD=1\n", 'MANGOHUD="1"\n'):
+            path = self._with(text)
+            self.assertEqual(mh.global_env(), path)
+
+    def test_ignores_off_and_comments(self):
+        for text in ("MANGOHUD=0\n", "#MANGOHUD=1\n", "MANGOHUD_CONFIG=fps\n", ""):
+            self._with(text)
+            self.assertIsNone(mh.global_env())
