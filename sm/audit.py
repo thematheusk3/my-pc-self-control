@@ -171,7 +171,8 @@ def _media(req, body, p):
     op = body.get("op")
     off = float(body.get("offset") or 0)
     label = {"play_pause": "Tocar/pausar", "next": "Próxima faixa", "previous": "Faixa anterior",
-             "seek": f"Avançar {off:g} s" if off >= 0 else f"Voltar {-off:g} s"}.get(op, op)
+             "seek": f"Avançar {off:g} s" if off >= 0 else f"Voltar {-off:g} s",
+             "shuffle": "Ligar/desligar o aleatório", "repeat": "Trocar o modo repetir"}.get(op, op)
     return "media", f"{label} ({body.get('player') or 'player'})", None
 
 
@@ -245,6 +246,9 @@ DESCRIBERS = {
     "power_request": _power,
     "power_timer_set": _timer,
     "session_lock": lambda r, b, p: ("session", "Bloquear a tela do PC", None),
+    "display_topology": lambda r, b, p: ("display", {"primary": "Trocar o monitor principal", "disable": "Desligar um monitor", "enable": "Ligar um monitor",
+        "confirm": "Manter a configuração dos monitores", "revert": "Desfazer a configuração dos monitores"}.get(b.get("op"), "Monitores"), None),
+    "panel_update_apply": lambda r, b, p: ("panel", "Atualizar o painel para a versão do GitHub", None),
     "session_unlock": lambda r, b, p: ("session", "Desbloquear a tela do PC", None),
     "fan_update": _fan,
     "app_launch": _launch,

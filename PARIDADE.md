@@ -10,27 +10,25 @@ backend de cada sistema.
 **Regra:** ao implementar algo novo em uma versão, registre aqui se dá para levar para a outra (e como), ou se é
 impossível (e por quê). Quando for portado, mova a linha para "Já equalizado" e anote a versão.
 
-Situação em: versão Linux 0.6.3, versão Windows 0.17.2-win.
+Situação em: versão Linux 0.7.0, versão Windows 0.20.2-win.
 
 ## 1. Só no Windows: dá para levar ao Linux
 
 | Recurso | Como foi feito no Windows | Como fazer no Linux | Esforço |
 |---|---|---|---|
-| **Mural > Música: aleatório, repetir, ±10 s e volume do app** (0.15.0-win) | Controles de mídia do Windows (`try_change_shuffle_active_async`, `try_change_auto_repeat_mode_async`; precisa do pacote `winrt-Windows.Media`) e volume da sessão de áudio do player (`media.match_session`: AUMID → executável → sessão do Mixer de volume; `GET /api/media/audio`) | MPRIS já tem `Shuffle` e `LoopStatus` (None/Track/Playlist) no `org.mpris.MediaPlayer2.Player`; volume do app = sink-input do PipeWire/PulseAudio com o mesmo `application.process.id`/binário do player (`pactl set-sink-input-volume`). O frontend (`media.js` com `extras`, `mural-stage.js`, `mural.css`) é o mesmo | Baixo |
-| **Letra sincronizada no Mural** (0.16.0-win) | `sm/lyrics.py` (LRCLIB `/api/get` e `/api/search`, parser de LRC, cache em memória) + `GET /api/media/lyrics` + `lyricsFor`/`lyricsTick` no `mural-stage.js`; opção `lyrics` do Mural | Python puro: `lyrics.py`, a rota e o frontend entram iguais; só a rota lê o player do MPRIS (`xesam:title`, `xesam:artist`, `xesam:album`, `mpris:length`) | Baixo |
-| **Layouts do Mural: Cinema, Painel e Clássico** (0.17.0-win) | Só frontend (`mural-stage.js`: `LAYOUTS`, modelos `CINEMA`/`BOARD`, `paintBoard`, `nextLayout`; `mural.css`; escolha em `modules/mural.js`) + a chave `layout` no `sm/mural.py` | Copiar os arquivos; o `mural.py` ganha `LAYOUTS` e a chave `layout` (padrão `cinema`). Junto vai a correção do seletor `div[data-player]` (o mini player do jogo ia para dentro do botão de mídia); o botão da barra é `data-next-layout` (o `.mural` raiz tem `data-layout`, e `closest("[data-layout]")` pegava qualquer clique, 0.17.1-win); e `openFromButton`/`exit` em `modules/mural.js`, que usam `pushState`/`history.back()` para o Mural ocupar uma só entrada no histórico | Baixo |
-| **Logs: "Mais recentes primeiro"** (0.17.2-win) | Só frontend (`logs.js`: `desc` salvo em `localStorage["logs-desc"]`, `render()` inverte a lista e o "ao vivo" acompanha o topo) | O mesmo trecho no `logs.js` do Linux (a lista e o render são iguais) | Baixo |
+| **Ícone perto do relógio** (0.18.0-win) | `sm/tray.py`: `Shell_NotifyIconW` + janela escondida, com `ChangeWindowMessageFilterEx` (o painel é elevado e o Explorer não); menu com endereços (copia), computador e painel | No KDE, ícone na bandeja via StatusNotifierItem (D-Bus `org.kde.StatusNotifierItem`, ex.: um script com `pystray`/Qt rodando na sessão do usuário), já que o serviço do painel não tem sessão gráfica; o menu chama a API local | Médio |
 | Captura de tela sem programa externo | GDI (BitBlt) + encoder PNG próprio | No Wayland só pelo portal (`org.freedesktop.portal.Screenshot`) ou Spectacle; manter o Spectacle | — (não vale) |
 
-Tudo o que valia a pena foi levado ao Linux na 0.5.0 (ver "Já equalizado"). Os guias de porte passo a passo estão no
+Tudo o que valia a pena foi levado ao Linux na 0.5.0 e na 0.7.0 (ver "Já equalizado"); falta só o ícone perto do relógio. Os guias de porte passo a passo estão no
 histórico do git (commit `75c7d6c` do repositório Linux), se precisar repetir algo parecido.
 
 Cuidados ao mexer no frontend, que custaram retrabalho no Windows e valem nos dois:
 
 - Nunca mande NaN/infinito no JSON: o Python escreve `NaN`/`Infinity`, o `JSON.parse` do navegador recusa e a página
-  inteira para de atualizar (0.14.1-win, latência infinita do PresentMon). No Windows o `sm/server.py` usa `dumps()`, que
-  troca por `null`, e o `app.js` ignora uma atualização inválida. **Vale levar ao Linux** (o MangoHud também pode mandar
-  valores estranhos), junto com o relógio do Mural que não espera o `/api/mural`.
+  inteira para de atualizar (0.14.1-win, latência infinita do PresentMon). O `sm/server.py` usa `dumps()`, que troca por
+  `null`, e o `app.js` ignora uma atualização inválida (nos dois desde a 0.7.0 do Linux).
+- Textos que dependem do sistema vêm do backend, com o texto do Windows de reserva no frontend, para o arquivo `.js` ser
+  igual nos dois: `apply_setup`, `apply_started` e `apply_note` do `GET /api/panel-update` (`update.js`).
 
 - Não use `light-dark()` nos tokens de cor: o tema escuro não aplicava. Cada cor tem regras explícitas para escuro,
   `[data-theme="light"]` e `prefers-color-scheme`.
@@ -120,3 +118,12 @@ Portados depois (mesma API e mesma tela nas duas versões):
 | Aba Logs | Linux → Windows | 0.6.0 → 0.13.0-win | `sm/eventlog.py` (ctypes no `wevtapi.dll`: `EvtQuery` + XPath, `EvtRender`, `EvtFormatMessage`) com a mesma API do `journal.py`; canais System e Application; `unit` = fonte, `kernel=1` = só System; "boots" = `Kernel-General` 12; cursor `canal\|recordid\|ts`; `/api/logs/sources` para as sugestões. O `logs.js` do Windows só troca rótulos e aceita `#logs:grep=` |
 | Histórico persistente + frota | Linux → Windows | 0.6.0 → 0.14.0-win | `store.py` e `recorder.py` iguais; `fleet.py` usa o `MachineGuid` (`os: "windows"`); `hwinfo.py` vira uma consulta CIM (placa, BIOS, CPU + microcódigo do registro, GPUs com versão do driver, discos, build + UBR) e `recent_upgrades` lê o `WindowsUpdateClient` 19 (sem definições do Defender e apps da Loja). Séries novas também no Windows (VRAM/compartilhada, consumo e clock da GPU, paginação) |
 | Incidentes | Linux → Windows | 0.6.0 → 0.14.0-win | `incidents.py` é o do Linux gerado com outras fontes: `EventLogWatcher` (em `eventlog.py`, guarda o último EventRecordID por canal) + `rules.py` do Windows (TDR/`nvlddmkm`/LiveKernelEvent, `Application Error` 1000 com exceção e módulo, tela azul, `Resource-Exhaustion` 2004, SCM 7031/7034, disco/NTFS, WHEA). Boot anterior = Kernel-Power 41/EventLog 6008 na partida (com o BugcheckCode). Hipóteses próprias do Windows (tela azul, módulo do driver de vídeo, arquivo de paginação, VRAM). **Vale levar ao Linux**: ignorar relatórios antigos reenviados (no Windows pela data do .dmp do LiveKernelEvent) |
+| JSON sem NaN/infinito (`server.dumps`) e `app.js` que ignora atualização inválida | Windows → Linux | 0.14.1-win → 0.7.0 | Igual; o relógio do Mural também não espera mais o `/api/mural` |
+| Mural > Música: aleatório, repetir, ±10 s e volume só do app | Windows → Linux | 0.15.0-win → 0.7.0 | Linux: `Shuffle`/`LoopStatus` do MPRIS lidos no `parse_player` e trocados com `busctl set-property` (o botão de repetir vai desligado → playlist → faixa); `can.shuffle`/`can.repeat` só quando o player publica a propriedade. Volume do app: `media.match_session` acha o sink-input do PipeWire pelo PID do dono do nome no D-Bus (`GetConnectionUnixProcessID`) ou pelo executável (`spotify`, `firefox` de `firefox.instance_…`, `chrome` da DesktopEntry `google-chrome`); o frontend muda com o mesmo `POST /api/audio` `kind: app` |
+| Letra sincronizada no Mural | Windows → Linux | 0.16.0-win → 0.7.0 | `sm/lyrics.py` igual (só o User-Agent muda); `GET /api/media/lyrics` lê o player do MPRIS |
+| Layouts do Mural (Aura, Duo, Cinema, Painel, Clássico) e fechar pelo X | Windows → Linux | 0.17.0–0.19.0-win → 0.7.0 | Só frontend + `LAYOUTS`/`layout`/`lyrics` no `sm/mural.py`; fonte `web/fonts/inter.woff2` |
+| Logs: "Mais recentes primeiro" | Windows → Linux | 0.17.2-win → 0.7.0 | Mesmo trecho no `logs.js` (o do Linux tem outros rótulos, então foi aplicado à mão) |
+| Instalador resolve os requisitos e seção Requisitos no README | Windows → Linux | 0.17.3-win → 0.7.0 | O `install.sh` já instalava Python e `psutil`; agora também `git` e `iproute2` (pacman/apt/dnf/zypper, perguntando antes) |
+| Atualizar pelo painel, só quando o usuário clica | Windows → Linux | 0.18.0-win → 0.7.0 | `POST /api/panel-update/apply` roda `systemctl start --no-block self-monitoring-update.service` (Type=oneshot, root), que executa `/usr/local/lib/self-monitoring/atualizar-painel` (cópia root de `tools/atualizar-painel.sh`): clone raso em `/var/lib/self-monitoring/repo` e o `install.sh` dele com o mesmo `--root`/`--user` do serviço; `SM_OWNER` mantém o dono de `/opt/...` e `SM_KEEP_ORIGEM` mantém o `.origem` do clone do usuário. Serviço no usuário: regra do polkit para `org.freedesktop.systemd1.manage-units` só com `unit == self-monitoring-update.service` e `verb == start`. `can_apply` = a unidade existe. Mesmo `update-status.json` e mesmo `update.js` |
+| Andamento da atualização no PC | Windows → Linux | 0.20.0-win → 0.7.0 | Windows: janela do PowerShell. Linux: notificações na área de trabalho (`notify-send -p`/`-r`, uma só notificação atualizada a cada etapa) como o dono da sessão; no fim confere se o painel voltou a responder |
+| Monitores: principal, ligar/desligar | Windows → Linux | 0.20.0–0.20.2-win → 0.7.0 | `sm/topology.py` com `kscreen-doctor`: `output.X.priority.1` (Plasma 6; `primary` no 5), `output.X.disable`/`enable`; desligar o principal passa a prioridade ao mais à esquerda. O desfazer reaplica ligado/modo/posição/prioridade de cada saída num só comando. Mesma API (`POST /api/display/topology`) e mesmo cartão no `controls.js` |

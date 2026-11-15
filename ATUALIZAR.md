@@ -8,7 +8,18 @@ não muda nada sozinho: é preciso baixar **e** reinstalar. O `atualizar.sh` faz
 novo), os históricos, os alertas, o registro de ações, as capturas e o estado da ventoinha (`data/`).
 **O que é substituído:** o código do painel (`sm/`, `web/`, `server.py`, `tools/`).
 
-## Jeito rápido: `atualizar.sh`
+## Jeito mais rápido: pelo painel (a partir da 0.7.0)
+
+Quando há versão nova, a aba **Atualização** mostra **Atualizar agora**. Toque duas vezes para confirmar: o painel baixa
+a versão do GitHub, instala e reinicia em cerca de 1 minuto, e a página recarrega sozinha. O PC mostra o andamento nas
+notificações. Nada é instalado sem esse clique. Na primeira vez, rode o `install.sh` (ou o `atualizar.sh` abaixo) para
+criar a unidade que faz isso. Se falhar, a aba mostra o motivo, e a saída completa fica em
+`journalctl -u self-monitoring-update`.
+
+O painel instala de uma cópia própria do GitHub (`/var/lib/self-monitoring/repo`, só o root altera), não da pasta do
+projeto: se você tem alterações locais no clone, elas não entram. O serviço continua como estava (root ou seu usuário).
+
+## Jeito rápido no PC: `atualizar.sh`
 
 Na pasta do projeto (onde você fez o `git clone`):
 

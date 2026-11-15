@@ -19,6 +19,9 @@ log = logging.getLogger(__name__)
 PREFIX = "org.mpris.MediaPlayer2."
 PATH = "/org/mpris/MediaPlayer2"
 OPS = {"play_pause": "PlayPause", "next": "Next", "previous": "Previous", "play": "Play", "pause": "Pause"}
+# LoopStatus do MPRIS -> nome do frontend, e o próximo modo ao tocar no botão (desligado -> playlist -> faixa)
+REPEAT = {"None": "none", "Playlist": "list", "Track": "track"}
+REPEAT_NEXT = {"none": "Playlist", "list": "Track", "track": "None"}
 ART_MAX = 10 * 1024 * 1024
 IMG_MAGIC = ((b"\x89PNG", "image/png"), (b"\xff\xd8\xff", "image/jpeg"), (b"GIF8", "image/gif"),
              (b"RIFF", "image/webp"))
@@ -75,6 +78,9 @@ def parse_player(name: str, root: dict, player: dict) -> dict:
         artist = [artist]
     length = md.get("mpris:length")
     pos = player.get("Position")
+    shuffle = player.get("Shuffle") if isinstance(player.get("Shuffle"), bool) else None
+    repeat = REPEAT.get(player.get("LoopStatus")) if isinstance(player.get("LoopStatus"), str) else None
+    can_ctl = player.get("CanControl", True) is not False
     return {
         "id": name[len(PREFIX):],
         "app": root.get("Identity") or name[len(PREFIX):].split(".")[0],
@@ -88,9 +94,12 @@ def parse_player(name: str, root: dict, player: dict) -> dict:
         "length": round(length / 1e6, 1) if isinstance(length, (int, float)) and length > 0 else None,
         "position": round(pos / 1e6, 1) if isinstance(pos, (int, float)) and pos >= 0 else None,
         "rate": player.get("Rate") if isinstance(player.get("Rate"), (int, float)) else 1.0,
+        "shuffle": shuffle, "repeat": repeat,
         "can": {"play_pause": bool(player.get("CanPause") or player.get("CanPlay")),
                 "next": bool(player.get("CanGoNext")), "previous": bool(player.get("CanGoPrevious")),
-                "seek": bool(player.get("CanSeek")) and isinstance(length, (int, float)) and length > 0},
+                "seek": bool(player.get("CanSeek")) and isinstance(length, (int, float)) and length > 0,
+                # propriedades opcionais do MPRIS: só aparecem nos players que as publicam
+                "shuffle": can_ctl and shuffle is not None, "repeat": can_ctl and repeat is not None},
     }
 
 
@@ -142,6 +151,17 @@ class Media:
             if not us or abs(us) > 24 * 3600 * 10**6:
                 raise MediaError("offset inválido.")
             args = ("Seek", "x", str(us))
+        elif op in ("shuffle", "repeat"):
+            p = self._find(pid)
+            if not p["can"].get(op):
+                raise MediaError("Este player não permite " + ("o modo aleatório." if op == "shuffle" else "repetir."))
+            prop = ("Shuffle", "b", "false" if p.get("shuffle") else "true") if op == "shuffle" \
+                else ("LoopStatus", "s", REPEAT_NEXT[p.get("repeat") or "none"])
+            r = _busctl("set-property", PREFIX + pid, PATH, "org.mpris.MediaPlayer2.Player", *prop)
+            if r.returncode:
+                raise MediaError(f"O player recusou: {r.stderr.strip()[:200]}", 500)
+            time.sleep(0.25)
+            return self.collect()
         elif op in OPS:
             self._find(pid)
             args = (OPS[op],)
@@ -152,6 +172,12 @@ class Media:
             raise MediaError(f"O player recusou: {r.stderr.strip()[:200]}", 500)
         time.sleep(0.25)       # o player leva um instante para atualizar o estado
         return self.collect()
+
+    def audio_session(self, pid: str) -> dict | None:
+        """Fluxo de áudio (sink-input do PipeWire) do app deste player: volume próprio do app, sem mexer no geral."""
+        p = self._find(pid)
+        from . import audio
+        return match_session(p, _bus_pid(PREFIX + pid), audio.state()["apps"])
 
     def art_file(self, pid: str) -> tuple[bytes, str] | None:
         """Capa local (file://) do player. Só serve exatamente o arquivo que o player anunciou
@@ -171,3 +197,34 @@ class Media:
             if data.startswith(magic):
                 return data, ctype
         return None
+
+
+def _bus_pid(name: str) -> int | None:
+    """PID do processo dono do nome no D-Bus (o player)."""
+    r = _busctl("call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                "GetConnectionUnixProcessID", "s", name)
+    try:
+        return int(unwrap(json.loads(r.stdout)["data"][0])) if not r.returncode else None
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+def _norm(s: str | None) -> str:
+    return (s or "").lower().removesuffix(".desktop").rsplit("/", 1)[-1].replace(" ", "-")
+
+
+def match_session(player: dict, pid: int | None, apps: list[dict]) -> dict | None:
+    """Player do MPRIS -> fluxo de áudio do mesmo app. Primeiro pelo PID do dono do nome no D-Bus; senão pelo
+    executável (`spotify`, `firefox` de "firefox.instance_1_23", `google-chrome` da DesktopEntry...).
+    Se houver vários fluxos (um por aba/saída), fica com o que está tocando."""
+    found = [a for a in apps if pid and a.get("pid") == pid]
+    if not found:
+        names = {_norm(player.get("id", "").split(".")[0]), _norm(player.get("desktop")), _norm(player.get("app"))} - {""}
+        def hit(a):
+            b = _norm(a.get("binary"))
+            return bool(b) and any(b == n or n.startswith(b + "-") or n.endswith("-" + b) or b.startswith(n) for n in names)
+        found = [a for a in apps if hit(a)]
+    if not found:
+        return None
+    a = sorted(found, key=lambda x: x.get("corked", False))[0]
+    return {"index": a["index"], "volume": a["volume"], "mute": a["mute"], "app": a["app"], "device": a.get("device")}

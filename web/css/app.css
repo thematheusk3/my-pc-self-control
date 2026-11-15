@@ -461,6 +461,7 @@ body.login-page { display: grid; place-items: center; min-height: 100dvh; paddin
 .fan-pt .search { flex: none; width: 64px; min-height: 34px; padding: 0 8px; }
 .fan-alert { border-left: 3px solid var(--c, var(--warning)); background: var(--surface-2); border-radius: 0 var(--r-m) var(--r-m) 0; padding: 8px 12px; margin: 6px 0 10px; font-size: 13.5px; line-height: 1.45; }
 .fan-alert.warning { --c: var(--warning); } .fan-alert.critical { --c: var(--critical); }
+.fan-alert.good { --c: var(--good); } .fan-alert.info { --c: var(--accent); }
 
 /* ---------- processos: visões, análise, suspeitos ---------- */
 .proc-views { margin-bottom: 12px; }
@@ -568,7 +569,8 @@ body.login-page { display: grid; place-items: center; min-height: 100dvh; paddin
 .media-time { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .media-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
 .media-btns:empty { display: none; }
-.media-btns .btn { flex: 1; font-size: 17px; }
+.media-btns .btn { flex: 1; font-size: 17px; min-width: 0; padding-inline: 4px; }
+.media-btns .btn.on { color: var(--accent); border-color: var(--accent); }
 /* Controles > Áudio: cartão com todos os players */
 .media-card { margin-bottom: 12px; }
 .media-list { display: grid; gap: 0 24px; }
@@ -726,3 +728,13 @@ body.login-page { display: grid; place-items: center; min-height: 100dvh; paddin
   .hyp summary { grid-template-columns: 1fr 60px; }
   .hyp-level { display: none; }
 }
+
+/* Controles > Tela > Monitores */
+.topo-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.topo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
+.topo-row:first-child { border-top: 0; }
+.topo-row.off .topo-ico, .topo-row.off .topo-name b { opacity: .55; }
+.topo-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-m); background: var(--surface-2); font-size: 20px; }
+.topo-name { display: grid; min-width: 0; flex: 1 1 180px; }
+.topo-name .muted { font-size: 13px; }
+.topo-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }

@@ -21,7 +21,8 @@ def info(req):
                      "alerts": ctx.alerts is not None, "updates": ctx.updates is not None,
                      "media": ctx.media is not None, "mangohud": _mangohud_installed(),
                      "incidents": ctx.investigator is not None, "history": ctx.store is not None,
-                     "services": True, "services_control": ctx.config.allow_services, "logs": ctx.config.allow_logs},
+                     "services": True, "services_control": ctx.config.allow_services, "logs": ctx.config.allow_logs,
+                     "update_apply": ctx.config.update_apply},
         "machine": _machine(),
         "sample_interval": ctx.config.sample_interval,
         "process_interval": ctx.config.process_interval,
@@ -456,8 +457,10 @@ def display_state(req):
     from .. import display
     if (r := _control_off(req)):
         return r
+    from .. import topology
     return _display(lambda: {"outputs": display.outputs(), "pending": display.MODES.status(),
-                             "revert_after": display.REVERT_AFTER})
+                             "revert_after": display.REVERT_AFTER, "topology": topology.screens(),
+                             "topology_pending": topology.TOPOLOGY.status()})
 
 
 @route("GET", "/api/display/ddc")
@@ -496,7 +499,28 @@ def display_mode(req):
         return {"ok": True}
     if op == "revert":
         return _display(lambda: (display.MODES.revert(), {"ok": True})[1])
+    from .. import topology
+    if topology.TOPOLOGY.status():
+        return Response({"error": "Confirme ou desfaça a mudança dos monitores primeiro."}, 409)
     return _display(lambda: {"pending": display.MODES.apply(str(b.get("output")), str(b.get("mode")))})
+
+
+@route("POST", "/api/display/topology")
+def display_topology(req):
+    """Monitores: {"op": "primary"|"disable"|"enable"|"confirm"|"revert", "target": saída (DP-1...)}."""
+    from .. import display, topology
+    if (r := _control_off(req)):
+        return r
+    b = req.json() or {}
+    op = str(b.get("op", ""))
+    if op == "confirm":
+        topology.TOPOLOGY.confirm()
+        return {"ok": True}
+    if op == "revert":
+        return _display(lambda: (topology.TOPOLOGY.revert(), {"ok": True})[1])
+    tid = str(b["target"]) if b.get("target") else None
+    return _display(lambda: {"topology_pending": topology.TOPOLOGY.apply(op, tid, other_pending=bool(display.MODES.status())),
+                             "topology": topology.screens()})
 
 
 @route("POST", "/api/display/dpms")
@@ -661,6 +685,19 @@ def panel_update_check(req):
     return req.ctx.selfupdate.status()
 
 
+@route("POST", "/api/panel-update/apply")
+def panel_update_apply(req):
+    """Instala a versão do GitHub agora (só quando o usuário clica; ver sm/selfupdate.py)."""
+    if not req.ctx.selfupdate:
+        return Response({"error": "indisponível"}, 404)
+    if not req.ctx.config.update_apply:
+        return Response({"error": "Atualizar pelo painel está desligado ([update] allow_apply = false)."}, 403)
+    try:
+        return req.ctx.selfupdate.apply()
+    except RuntimeError as e:
+        return Response({"error": str(e)}, 409)
+
+
 @route("POST", "/api/updates/refresh")
 def updates_refresh(req):
     if not req.ctx.updates:
@@ -772,6 +809,33 @@ def media_control(req):
         return req.ctx.media.control(str(body.get("player", "")), str(body.get("op", "")), body.get("offset", 0))
     except MediaError as e:
         return Response({"error": str(e)}, e.status)
+
+
+@route("GET", "/api/media/audio")
+def media_audio(req):
+    """Volume do app que está tocando (o fluxo dele no PipeWire). Mudar: POST /api/audio {op: volume, kind: app, index}."""
+    from ..media import MediaError
+    if not req.ctx.media:
+        return Response({"error": "indisponível"}, 404)
+    try:
+        return {"audio": req.ctx.media.audio_session(req.query.get("player", [""])[0])}
+    except MediaError as e:
+        return Response({"error": str(e)}, e.status)
+
+
+@route("GET", "/api/media/lyrics")
+def media_lyrics(req):
+    """Letra sincronizada da faixa do player (LRCLIB), se o Mural estiver com a opção ligada."""
+    from ..lyrics import lyrics
+    if not req.ctx.media:
+        return Response({"error": "indisponível"}, 404)
+    if req.ctx.mural and not req.ctx.mural.status().get("lyrics", True):
+        return {"found": False, "synced": [], "plain": None, "off": True}
+    pid = req.query.get("player", [""])[0]
+    p = next((x for x in req.ctx.media.players if x["id"] == pid), None)
+    if not p:
+        return Response({"error": "Player não encontrado (fechou?)."}, 404)
+    return {**lyrics(p.get("title"), p.get("artist"), p.get("album"), p.get("length")), "track": f"{p.get('title')}|{p.get('artist')}"}
 
 
 @route("GET", "/api/media/art")

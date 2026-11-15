@@ -1,5 +1,6 @@
 // Instalado pelo self-monitoring (install.sh): permite que o usuário do serviço
-// desligue/reinicie a máquina pelo painel sem pedir senha de administrador.
+// desligue/reinicie a máquina pelo painel sem pedir senha de administrador, e inicie a atualização do painel
+// (só a unidade self-monitoring-update.service, só "start": botão "Atualizar agora").
 polkit.addRule(function(action, subject) {
     var allowed = [
         "org.freedesktop.login1.power-off",
@@ -10,6 +11,10 @@ polkit.addRule(function(action, subject) {
         "org.freedesktop.login1.reboot-ignore-inhibit"
     ];
     if (subject.user == "@USER@" && allowed.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    if (subject.user == "@USER@" && action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "self-monitoring-update.service" && action.lookup("verb") == "start") {
         return polkit.Result.YES;
     }
 });

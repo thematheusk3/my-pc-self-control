@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0 — 2026-11-15
+Equalizado com a versão Windows (0.14.1-win a 0.20.2-win):
+- **Atualizar agora** na aba Atualização: com versão nova, dois toques instalam a versão do GitHub pelo próprio painel; a
+  página acompanha e recarrega sozinha na versão nova. Só acontece quando você clica. Quem instala é a unidade
+  `self-monitoring-update.service` (como root), que baixa o GitHub numa cópia que só o root altera
+  (`/var/lib/self-monitoring/repo`) e roda o `install.sh` dela, mantendo o serviço como estava (root ou usuário). O PC mostra
+  o andamento nas notificações. Com o serviço no seu usuário, o polkit deixa o painel iniciar só essa unidade. Para ativar,
+  rode o `install.sh` (ou o `atualizar.sh`) uma vez. Desligar: `[update] allow_apply = false`.
+- **Mural**: layouts **Aura** (padrão), **Duo**, **Cinema**, **Painel** e **Clássico** (escolha na aba ou pelo botão da
+  barra; o Mural fecha pelo X); **letra sincronizada** da música (LRCLIB; desligue em Mural > Letra sincronizada);
+  **aleatório, repetir e ±10 s**; e o **volume só do app que está tocando** (o fluxo dele no PipeWire). O relógio do Mural
+  não espera mais a configuração chegar do PC.
+- **Controles > Áudio**: aleatório e repetir nos players que permitem (`Shuffle`/`LoopStatus` do MPRIS).
+- **Controles > Tela > Monitores**: escolher o principal e ligar/desligar cada monitor (`kscreen-doctor`), com a mesma
+  confirmação de 20 s da resolução (sem confirmar, volta como estava). Nunca desliga o último.
+- **Logs**: opção "Mais recentes primeiro" (ligada de fábrica, lembrada em cada aparelho).
+- A página não congela mais com NaN/infinito numa leitura: o servidor troca por `null` e o navegador ignora uma
+  atualização inválida.
+- Instalador: instala também o `git` e o `iproute2` se faltarem; README com a seção **Requisitos**.
+
 ## 0.6.3 — 2026-11-10
 - Aba MangoHud: instrução para mostrar o HUD em **todos os jogos** (`MANGOHUD=1` em `~/.config/environment.d/mangohud.conf`),
   sem precisar de `mangohud %command%` em cada jogo. O painel detecta quando já está ligado (environment.d, `/etc/environment`,

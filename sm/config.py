@@ -47,6 +47,7 @@ class Config:
     fan_on_exit: str = "firmware"        # firmware | full | keep
     # aviso de versão nova (consulta o GitHub; não instala nada)
     update_check: bool = True
+    update_apply: bool = True            # botão "Atualizar agora" (só instala quando o usuário clica)
     update_repo: str = "thematheusk3/my-pc-self-control"
     # histórico persistente, incidentes, serviços e logs
     history_enabled: bool = True         # banco data/store.db: eventos, incidentes, métricas, hardware
@@ -105,6 +106,7 @@ def load(path: Path | None = None) -> Config:
         fan_step_down=max(0.1, float(fan.get("step_down", Config.fan_step_down))),
         fan_on_exit=fan.get("on_exit", Config.fan_on_exit) if fan.get("on_exit") in ("firmware", "full", "keep") else Config.fan_on_exit,
         update_check=bool(update.get("check", True)),
+        update_apply=bool(update.get("allow_apply", True)),
         update_repo=repo,
         history_enabled=bool(history.get("enabled", True)),
         history_days=max(1, min(3650, int(history.get("days", Config.history_days)))),

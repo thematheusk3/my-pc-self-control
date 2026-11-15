@@ -39,9 +39,9 @@ fi
 # ---------- desinstalar ----------
 if [[ $UNINSTALL -eq 1 ]]; then
   systemctl disable --now self-monitoring.service 2>/dev/null || true
-  rm -f /etc/systemd/system/self-monitoring.service
+  rm -f /etc/systemd/system/self-monitoring.service /etc/systemd/system/self-monitoring-update.service
   systemctl daemon-reload
-  rm -rf /usr/local/lib/self-monitoring
+  rm -rf /usr/local/lib/self-monitoring /var/lib/self-monitoring
   rm -f /etc/polkit-1/rules.d/50-self-monitoring.rules
   if [[ $PURGE -eq 1 ]]; then
     rm -rf "$DEST"
@@ -56,14 +56,15 @@ fi
 # ---------- dependências ----------
 need_pkgs() {
   python3 -c 'import sys; assert sys.version_info >= (3, 11)' 2>/dev/null || { echo "python3 >= 3.11 é necessário."; return 0; }
-  python3 -c "import psutil" 2>/dev/null && return 1 || return 0
+  python3 -c "import psutil" 2>/dev/null || return 0
+  command -v git >/dev/null && command -v ss >/dev/null && return 1 || return 0   # git: "Atualizar agora"; ss: Rede
 }
 if ! command -v python3 >/dev/null || need_pkgs; then
-  if command -v pacman >/dev/null; then CMD=(pacman -S --needed --noconfirm python python-psutil iproute2)
-  elif command -v apt-get >/dev/null; then CMD=(apt-get install -y python3 python3-psutil iproute2)
-  elif command -v dnf >/dev/null; then CMD=(dnf install -y python3 python3-psutil iproute)
-  elif command -v zypper >/dev/null; then CMD=(zypper --non-interactive install python3 python3-psutil iproute2)
-  else echo "Instale python3 (>= 3.11) e psutil para python3, e rode de novo."; exit 1
+  if command -v pacman >/dev/null; then CMD=(pacman -S --needed --noconfirm python python-psutil iproute2 git)
+  elif command -v apt-get >/dev/null; then CMD=(apt-get install -y python3 python3-psutil iproute2 git)
+  elif command -v dnf >/dev/null; then CMD=(dnf install -y python3 python3-psutil iproute git)
+  elif command -v zypper >/dev/null; then CMD=(zypper --non-interactive install python3 python3-psutil iproute2 git)
+  else echo "Instale python3 (>= 3.11), psutil para python3, iproute2 e git, e rode de novo."; exit 1
   fi
   echo "Faltam dependências. Vou rodar: ${CMD[*]}"
   if [[ -t 0 ]]; then read -rp "Continuar? [S/n] " ok; [[ "${ok,,}" =~ ^(s|y|)$ ]] || exit 1; fi
@@ -90,7 +91,8 @@ fi
 id "$RUN_AS" >/dev/null 2>&1 || { echo "Usuário não existe: $RUN_AS"; exit 1; }
 
 # ---------- arquivos ----------
-OWNER="${SUDO_USER:-$RUN_AS}"
+# SM_OWNER: a atualização pelo painel (tools/atualizar-painel.sh, como root) mantém o dono que já estava
+OWNER="${SM_OWNER:-${SUDO_USER:-$RUN_AS}}"
 mkdir -p "$DEST"
 if [[ "$SRC" != "$DEST" ]]; then
   # copia o código; nunca sobrescreve config.toml nem data/ da máquina
@@ -103,7 +105,8 @@ if [[ ! -f "$DEST/config.toml" ]]; then
 fi
 mkdir -p "$DEST/data"
 # de onde foi instalado: o atualizar.sh da cópia instalada usa para achar o clone do git
-[[ "$SRC" != "$DEST" ]] && echo "$SRC" > "$DEST/.origem"
+# (a atualização pelo painel instala de uma cópia só do root e mantém o .origem do clone do usuário: SM_KEEP_ORIGEM)
+[[ "$SRC" != "$DEST" && -z "${SM_KEEP_ORIGEM:-}" ]] && echo "$SRC" > "$DEST/.origem"
 chown -R "$OWNER:" "$DEST"
 [[ "$RUN_AS" == root ]] || chown -R "$RUN_AS:" "$DEST/data"
 chmod 700 "$DEST/data"
@@ -113,6 +116,9 @@ echo "self-monitoring $VERSION copiado para $DEST"
 if [[ $SERVICE -eq 1 ]]; then
   # helper da ventoinha: cópia de dono root (o serviço o executa como root no start/stop)
   install -D -o root -g root -m 755 "$DEST/deploy/fan-helper.sh" /usr/local/lib/self-monitoring/fan-helper
+  # "Atualizar agora" na aba Atualização: unidade que roda como root, a partir de uma cópia que só o root altera
+  install -D -o root -g root -m 755 "$DEST/tools/atualizar-painel.sh" /usr/local/lib/self-monitoring/atualizar-painel
+  sed -e "s|@DIR@|$DEST|g" "$DEST/deploy/self-monitoring-update.service" > /etc/systemd/system/self-monitoring-update.service
   # polkit: permite ao usuário do serviço desligar/reiniciar pelo painel (security.allow_power)
   if [[ "$RUN_AS" != root && -d /etc/polkit-1/rules.d ]]; then
     sed "s|@USER@|$RUN_AS|" "$DEST/deploy/50-self-monitoring.rules" > /etc/polkit-1/rules.d/50-self-monitoring.rules

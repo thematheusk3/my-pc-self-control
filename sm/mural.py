@@ -36,6 +36,9 @@ BACKGROUND_FILE = "fundo-inicio.jpg"
 MISS_TTL = 6 * 3600            # não insiste numa arte que a Steam não tem
 
 MODES = ("auto", "home", "game", "music")
+# Aura (padrão: tela de bloqueio + player com a letra fluindo), Duo (relógio + um cartão, sobre preto),
+# Cinema (faixas de filme), Painel (tudo de uma vez) e o Clássico das primeiras versões
+LAYOUTS = ("aura", "duo", "cinema", "painel", "classico")
 BACKGROUNDS = ("sky", "ridge", "board", "aurora", "games", "photo")
 # nomes no cache da Steam, do mais comum ao alternativo (jogos novos ficam em subpastas com hash e usam outros nomes);
 # a CDN só é tentada com o primeiro
@@ -111,7 +114,8 @@ class Mural:
             c = {}
         return {"location": c.get("location"), "mode": c.get("mode") if c.get("mode") in MODES else "auto",
                 "notifications": bool(c.get("notifications", True)), "takeover": bool(c.get("takeover", True)),
-                "context": bool(c.get("context", True)),
+                "context": bool(c.get("context", True)), "lyrics": bool(c.get("lyrics", True)),
+                "layout": c.get("layout") if c.get("layout") in LAYOUTS else "aura",
                 "background": c.get("background") if c.get("background") in BACKGROUNDS else "sky",
                 "background_v": int(c.get("background_v") or 0),
                 "game": {**GAME_DEFAULTS, **{k: bool(v) for k, v in (c.get("game") or {}).items() if k in GAME_DEFAULTS}},
@@ -122,7 +126,7 @@ class Mural:
 
     def status(self) -> dict:
         with self.lock:
-            out = {k: self.conf[k] for k in ("location", "mode", "notifications", "takeover", "context", "background", "background_v", "game")}
+            out = {k: self.conf[k] for k in ("location", "mode", "layout", "notifications", "takeover", "context", "lyrics", "background", "background_v", "game")}
         return {**out, "weather": self.weather(), "weather_error": self.weather_error, "weather_at": self.weather_at or None}
 
     def update(self, body: dict) -> dict:
@@ -132,13 +136,17 @@ class Mural:
                 if body["mode"] not in MODES:
                     raise ValueError("Modo desconhecido.")
                 self.conf["mode"] = body["mode"]
+            if "layout" in body:
+                if body["layout"] not in LAYOUTS:
+                    raise ValueError("Layout desconhecido.")
+                self.conf["layout"] = body["layout"]
             if "background" in body:
                 if body["background"] not in BACKGROUNDS:
                     raise ValueError("Fundo desconhecido.")
                 if body["background"] == "photo" and not self.conf["background_v"]:
                     raise ValueError("Envie uma imagem primeiro.")
                 self.conf["background"] = body["background"]
-            for k in ("notifications", "takeover", "context"):
+            for k in ("notifications", "takeover", "context", "lyrics"):
                 if k in body:
                     self.conf[k] = bool(body[k])
             for k, v in (body.get("game") or {}).items():

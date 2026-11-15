@@ -48,9 +48,10 @@ on_exit = "firmware"      # ao parar o serviço: firmware (devolve à placa) | f
 
 [update]
 # A aba Atualização consulta o GitHub (só com o painel aberto, no máximo a cada 6 h) para avisar de versão nova.
-# Não baixa nem instala nada. Com false, mostra só o changelog desta versão.
+# A consulta não baixa nem instala nada. Com false, mostra só o changelog desta versão.
 check = true
 repo = "thematheusk3/my-pc-self-control"
+allow_apply = true   # botão "Atualizar agora" na aba Atualização: instala a versão do GitHub só quando você clica
 
 [history]
 # Banco data/store.db: eventos do journal classificados, incidentes, métricas por minuto/hora e inventário de hardware.

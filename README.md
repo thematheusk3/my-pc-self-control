@@ -30,16 +30,18 @@ O projeto é feito e testado no **[CachyOS](https://cachyos.org) com KDE Plasma 
   - **Analisar**: o que é o processo (pacote e descrição), executável, SHA-256 + link do VirusTotal,
     se o executável ainda é igual ao que o pacote instalou,
     cadeia de processos pais, serviço systemd, portas e conexões, LD_PRELOAD.
-- **Controles**: áudio (mídia tocando com ⏮ ⏯ ⏭ e ±10 s, saída fone/HDMI, volume, por aplicativo, microfone), tela (resolução, brilho,
-  apagar/espera) e captura de tela (sempre com aviso no PC).
+- **Controles**: áudio (mídia tocando com ⏮ ⏯ ⏭, ±10 s, aleatório e repetir, saída fone/HDMI, volume, por aplicativo, microfone),
+  tela (monitores: principal, ligar/desligar; resolução, brilho, apagar/espera) e captura de tela (sempre com aviso no PC).
 - **Alertas**: regras configuráveis com aviso no painel, na tela do PC e no celular (ntfy).
 - **Jogo/FPS** (na Visão geral): jogo aberto e FPS via MangoHud.
-- **Mural**: tela cheia para deixar aberta num monitor, tablet ou celular: relógio, clima, jogo (arte, FPS, CPU, GPU) e música,
-  com seis fundos para o Início.
+- **Mural**: tela cheia para deixar aberta num monitor, tablet ou celular: relógio, clima, jogo (arte, FPS, CPU, GPU) e música
+  (com letra sincronizada e o volume só do app que toca), em cinco layouts (Aura, Duo, Cinema, Painel, Clássico) e com seis
+  fundos para o Início.
 - **Aparência**: três estilos (Placa, Vidro, Osciloscópio) e seis cores de placa, cada uma no tema escuro e no claro, salvos em
   cada aparelho (botão ◐ na barra lateral).
 - **Webhook**: outros programas (scripts, backup, Home Assistant...) enviam notificações para o painel.
-- **Atualização do painel**: versão instalada × GitHub, changelog e aviso "Nova" na navegação.
+- **Atualização do painel**: versão instalada × GitHub, changelog, aviso "Nova" na navegação e **Atualizar agora** (só quando
+  você clica).
 - **No PC agora** (na Visão geral): janela em foco e o que está tocando (Spotify, navegador, VLC...), com tocar/pausar/pular.
 - **Downloads Steam** (na Visão geral, só quando há algo baixando): progresso, velocidade e tempo restante.
 - **Apps**: abre pelo celular, na tela do PC, os aplicativos e jogos instalados.
@@ -53,7 +55,8 @@ O projeto é feito e testado no **[CachyOS](https://cachyos.org) com KDE Plasma 
   numa IA. Também investiga qualquer momento escolhido.
 - **Serviços**: unidades do systemd (sistema e do usuário) com estado, memória, CPU, tarefas e reinícios ao vivo; logs e
   iniciar/parar/reiniciar.
-- **Logs**: busca no journal (texto/regex, prioridade, unidade, kernel, boots anteriores), ao vivo e "investigar este momento".
+- **Logs**: busca no journal (texto/regex, prioridade, unidade, kernel, boots anteriores), ao vivo, mais recentes no topo
+  (opção "Mais recentes primeiro") e "investigar este momento".
 - **Sistema**: informações do host e do próprio monitor; **desligar/reiniciar** a máquina (com confirmação e opção de forçar);
   **quem está acessando** o painel (aparelho, IP, nome na rede, MAC, encerrar sessões, histórico de acessos) e
   **ações feitas pelo painel** (quem fez o quê, quando e se deu certo).
@@ -63,10 +66,21 @@ atualização e fica vermelho com "Offline · HH:MM:SS há X" se os dados parare
 layout próprio para celular (abas embaixo) e PC (grade de 3 colunas). Pode ser adicionado à tela
 inicial do celular ("Adicionar à tela inicial").
 
-## Instalar
+## Requisitos
 
-Requisitos: Linux com systemd, Python ≥ 3.11 e `psutil`. O instalador instala as dependências
-(pacman, apt, dnf ou zypper) se faltarem.
+| O quê | Precisa? | O instalador cuida? |
+|---|---|---|
+| Linux com **systemd** (ver [Sistemas suportados](#sistemas-suportados)) | Sim | — |
+| Conta com **sudo** | Sim | — |
+| **Python 3.11 ou mais novo** com `psutil` | Sim | **Sim**: instala pelo `pacman`/`apt`/`dnf`/`zypper` se faltar (pergunta antes) |
+| **Git** | Para baixar com `git clone`, para o `atualizar.sh` e para o **Atualizar agora** | **Sim**, junto com o Python |
+| `iproute2` (`ss`) | Sim (aba Rede) | **Sim** |
+| KDE Plasma 6 | Para resolução/monitores, captura, abrir apps, janela em foco e login pelo celular | — |
+| MangoHud | Opcional: FPS dos jogos | — |
+| `ddcutil` | Opcional: brilho/contraste do monitor | — |
+| Internet | Na instalação (pacotes) e para clima, letra das músicas e aviso de versão nova | — |
+
+## Instalar
 
 ```bash
 git clone https://github.com/thematheusk3/my-pc-self-control ~/Projetos/self-monitoring
@@ -83,7 +97,8 @@ O login dura 30 dias; a senha pode ser trocada na aba **Sistema**. Esqueceu? `py
 **Configuração**: `/opt/applications/self-monitoring/config.toml`, criado a partir de `config.example.toml`
 na primeira instalação e **nunca sobrescrito** por atualizações. Depois de editar: `sudo systemctl restart self-monitoring`.
 
-**Atualizar**: na pasta do projeto, `./atualizar.sh`. Ele baixa a versão nova do GitHub, mostra o que mudou e reinstala
+**Atualizar**: com versão nova, **Atualizar agora** na aba *Atualização* (ver [Atualização do painel](#atualização-do-painel)).
+Ou, na pasta do projeto, `./atualizar.sh`. Ele baixa a versão nova do GitHub, mostra o que mudou e reinstala
 do mesmo jeito que o serviço já está (root ou seu usuário). `./atualizar.sh --verificar` só diz se há versão nova.
 Configuração e dados (`data/`) são preservados. Detalhes, jeito manual e como voltar de versão: [ATUALIZAR.md](ATUALIZAR.md).
 
@@ -240,7 +255,12 @@ mouse ou toque na tela para trocar o modo, entrar em tela cheia ou sair (também
 | Automático | Jogo aberto; senão, música tocando; senão, Início. |
 | Início | Relógio, data, clima e previsão de 3 dias. |
 | Jogo | Arte do jogo de fundo, logo e os itens escolhidos: FPS, 1% low, frametime, CPU, GPU, temperaturas, VRAM, RAM, tempo de jogo e player. |
-| Música | Capa de fundo, faixa, artista, álbum, progresso, controles, hora e temperatura. |
+| Música | Capa de fundo, faixa, artista, álbum, progresso, controles (aleatório, repetir, ±10 s), volume só do app que toca, letra sincronizada, hora e temperatura. |
+
+**Layouts** (escolha na aba ou pelo botão da barra do Mural): **Aura** (padrão: tela de bloqueio com relógio grande e o
+player com a letra fluindo ao lado da capa), **Duo** (dois painéis sobre preto, como um relógio de cabeceira: a hora em
+números gigantes e um cartão que alterna entre jogo, música, clima e PC), **Cinema**, **Painel** (tudo de uma vez, para um
+tablet ao lado do monitor) e o **Clássico** das primeiras versões.
 
 - **Clima:** escolha a cidade na aba. A previsão vem da [Open-Meteo](https://open-meteo.com/), sem cadastro; só as coordenadas
   da cidade saem do PC, e nada é consultado antes da escolha.
@@ -248,6 +268,10 @@ mouse ou toque na tela para trocar o modo, entrar em tela cheia ou sair (também
   e Sua imagem. Escolha em Mural > Fundo do Início ou pelo botão de imagem na barra do Mural.
 - **Capas:** cada jogo usa a arte do cache da Steam (`~/.local/share/Steam/appcache/librarycache`, ou a Steam em Flatpak; se
   faltar, a CDN dela) ou uma imagem sua, reduzida no navegador antes do envio.
+- **Letra sincronizada:** vem do [LRCLIB](https://lrclib.net) (banco aberto, sem conta); só título, artista, álbum e
+  duração da faixa saem do PC. Desligue em Mural > Letra sincronizada.
+- **Volume do app:** o controle do Mural muda só o fluxo de áudio do player (Spotify, navegador...) no PipeWire, não o
+  volume geral.
 - **FPS** depende da leitura com o MangoHud (ver [FPS dos jogos](#fps-dos-jogos)).
 - **Cores:** vêm da arte do jogo ou da capa da música; no Início, do céu da cidade na hora atual.
 - **Eventos:** avisos passam no canto; alertas críticos ocupam a tela inteira e devolvem a cena anterior. Maior prioridade passa
@@ -291,6 +315,10 @@ não exponha a porta na internet; use uma VPN.
 volume/mudo de cada saída, volume/mudo/saída **de cada aplicativo**, microfone (mudo, volume, entrada padrão)
 e quais apps estão usando o microfone.
 
+**Monitores** (KDE, `kscreen-doctor`): qual é o principal e ligar/desligar cada monitor (como em Configurações do
+sistema > Telas; o monitor continua na tomada). Toda mudança precisa ser confirmada em 20 s; sem confirmação, volta
+como estava. Nunca desliga o último monitor ligado.
+
 **Tela** (KDE): cada monitor com o nome real (lido do EDID, ex.: "LG ULTRAGEAR"), tipo de conexão, escala em % e
 qual é o principal. Resolução e taxa de atualização via `kscreen-doctor`. Toda mudança precisa ser confirmada
 em 20 s; sem confirmação volta ao modo anterior (proteção contra tela preta). **Brilho/contraste** via DDC/CI
@@ -319,7 +347,8 @@ título (terminal, player) são enviadas no máximo a cada 10 s. Ao parar o serv
 Fora do KDE, em sessões X11, usa o `xprop`. Para desligar: `collectors.disabled = ["focus"]`.
 
 **Mídia**: lê os players MPRIS do D-Bus da sessão (`busctl`): título, artista, álbum, capa e posição.
-A Visão geral mostra o player principal; *Controles > Áudio* mostra todos, com voltar/avançar 10 s quando o player permite.
+A Visão geral mostra o player principal; *Controles > Áudio* mostra todos, com voltar/avançar 10 s, aleatório e repetir
+(`Shuffle`/`LoopStatus` do MPRIS) quando o player permite.
 Os botões ⏮ ⏯ ⏭ seguem `security.allow_control`. Desligar: `collectors.disabled = ["media"]`.
 
 ## Downloads da Steam
@@ -349,11 +378,22 @@ instalado e o antigo ainda rodando; `/run/reboot-required` no Debian/Ubuntu; `ne
 ### Atualização do painel
 
 A aba *Atualização* compara a versão instalada com a do GitHub e mostra o changelog, o link do repositório e o comando para
-atualizar (`atualizar.sh`). Quando há versão maior, a navegação mostra **Nova**. O aviso depende do número da versão: um commit
+atualizar (`atualizar.sh`). Com versão nova, o botão **Atualizar agora** instala pelo próprio painel: baixa do GitHub,
+instala, reinicia e a página recarrega na versão nova, em cerca de 1 minuto. **Só acontece quando você clica** (dois
+toques). O andamento aparece na aba e nas notificações da área de trabalho do PC.
+
+Quem instala é a unidade `self-monitoring-update.service` (criada pelo `install.sh`), que roda como root
+`/usr/local/lib/self-monitoring/atualizar-painel` e baixa o GitHub em `/var/lib/self-monitoring/repo`, pastas que só o
+root altera (a pasta do projeto não é usada, porque qualquer programa da sua conta consegue mudá-la e o que roda ali roda
+como root). Com o serviço no seu usuário, uma regra do polkit deixa o painel iniciar **só essa unidade**. Andamento em
+`data/update-status.json`, saída completa em `journalctl -u self-monitoring-update`. Para desligar o botão:
+`allow_apply = false` em `[update]`.
+
+Quando há versão maior, a navegação mostra **Nova**. O aviso depende do número da versão: um commit
 que não aumenta `__version__` não gera aviso.
 
 O painel só lê dois arquivos públicos do repositório (`raw.githubusercontent.com`), com ele aberto e no máximo a cada 6 h. Não
-envia dados do PC, não baixa nem instala nada. Para desligar: `check = false` em `[update]` no `config.toml`. A aba continua
+envia dados do PC e não baixa nada sem o clique. Para desligar: `check = false` em `[update]` no `config.toml`. A aba continua
 mostrando o changelog da versão instalada.
 
 ## Desligar / reiniciar
@@ -511,10 +551,14 @@ e adicione em `web/js/modules/index.js`. Use `app.onSnapshot(fn)` para receber d
 | GET/POST | `/api/mural/background` | imagem de fundo do Início; `POST` com `{"image": "data:image/jpeg;base64,..."}`; `POST /api/mural/background/reset` remove |
 | POST | `/api/webhook/notify` | notificação de outro programa (token, ver "Notificações por webhook"); `GET /api/webhook`, `POST /api/webhook/token`, `/revoke`, `/test` |
 | GET | `/api/panel-update` | versão instalada × GitHub e changelog; `POST /api/panel-update/check` verifica agora |
-| POST | `/api/media` | `{"player": "spotify", "op": "play_pause"\|"next"\|"previous"\|"seek", "offset": 10}` (offset em segundos, só no seek) |
+| POST | `/api/panel-update/apply` | instala a versão do GitHub (inicia `self-monitoring-update.service`); andamento em `apply` do GET |
+| POST | `/api/media` | `{"player": "spotify", "op": "play_pause"\|"next"\|"previous"\|"seek"\|"shuffle"\|"repeat", "offset": 10}` (offset em segundos, só no seek) |
+| GET | `/api/media/audio?player=` | fluxo de áudio do app do player (`index`, `volume`, `mute`); mudar com `POST /api/audio` `kind: app` |
+| GET | `/api/media/lyrics?player=` | letra sincronizada (LRCLIB): `synced` `[[segundos, verso]]` ou `plain` |
 | GET/POST | `/api/audio` | estado do áudio; `{"op": "set_default"\|"volume"\|"mute"\|"move", ...}` |
 | GET | `/api/display` | monitores (`label` do EDID, `connector`, `primary`, `scale`) e modos |
 | POST | `/api/display/mode` | `{"output","mode"}` aplica (reverte em 20 s); `{"op":"confirm"\|"revert"}` |
+| POST | `/api/display/topology` | `{"op":"primary"\|"disable"\|"enable","target":"DP-1"}` (reverte em 20 s); `{"op":"confirm"\|"revert"}` |
 | GET/POST | `/api/display/ddc` | brilho/contraste; `{"bus", "brightness"/"contrast"}` ou `{"bus","op":"dim"\|"restore"}` |
 | POST | `/api/display/dpms` | `{"on": false}` põe o monitor em espera |
 | GET/POST | `/api/power/timer` | `{"action":"poweroff","minutes":60}` agenda (forçado); `{"cancel":true}` |

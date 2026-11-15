@@ -1,0 +1,11 @@
+[Unit]
+Description=self-monitoring - atualização pedida pelo painel (botão "Atualizar agora")
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# roda como root: baixa o GitHub em /var/lib/self-monitoring/repo e roda o install.sh dessa cópia
+Environment=SM_DEST=@DIR@
+ExecStart=/usr/local/lib/self-monitoring/atualizar-painel
+TimeoutStartSec=30min
