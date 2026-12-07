@@ -1,4 +1,4 @@
-# Frota: vários computadores num servidor central (planejado)
+# Frota: vários computadores num servidor central
 
 Objetivo: cada PC continua rodando o self-monitoring sozinho (painel próprio, funciona sem rede) e, se configurado,
 **envia** o que importa para um servidor central, que mostra todas as máquinas: estado, incidentes, histórico de
@@ -21,23 +21,37 @@ métricas e de hardware.
 
   `next` é o `seq` a usar no próximo pedido; `more = true` indica que há mais páginas.
 
+- **Batimento (0.8.0)**: com `[fleet]` configurado, `fleet.Sender` manda `fleet.heartbeat(ctx)` a cada `interval` s
+  (padrão 15, mínimo 5) para `POST {server}/api/fleet/heartbeat` com `Authorization: Bearer <token>`:
+
+  ```json
+  {"schema": 1, "sent": 1796672000.0, "identity": {...}, "interval": 15, "uptime": 3600,
+   "cpu": {"usage": 12.3, "temp": 55.0}, "memory": {"usage": 43.2},
+   "gpu": {"name": "...", "usage": 97.5, "temp": 71.0},          // a dedicada; null sem GPU
+   "game": {"name": "Hades", "fps": 144},                        // null sem jogo
+   "media": {"title": "...", "artist": "...", "status": "playing"}, // null sem música
+   "alerts_unread": 2}
+  ```
+
+  O servidor considera a máquina desligada depois de 3 batimentos perdidos. Em erro, o agente tenta de novo com espera
+  crescente (até 5 min) e não acumula nada: o próximo batimento já é o estado novo. Primeiro servidor: a tela da parede
+  MultiCentral (`/opt/applications/MultiCentral/hub`), que mostra o cartão do PC.
+
+  ```toml
+  [fleet]
+  server = "http://192.168.31.122:8094"
+  token = "..."          # gerado no servidor
+  interval = 15
+  ```
+
 ## O que falta
 
 ### No agente (este painel)
 
-1. Configuração:
-
-   ```toml
-   [fleet]
-   server = "https://central.exemplo:8800"
-   token = "..."          # gerado no servidor, por máquina
-   interval = 30          # s entre envios
-   ```
-
+1. ~~Configuração~~ e ~~batimento~~: prontos (0.8.0).
 2. Uma thread que guarda `fleet_sent_seq` na tabela `meta`, chama `fleet.package(store, since)` e faz
    `POST {server}/api/fleet/ingest` com `Authorization: Bearer <token>`. Em erro, tenta de novo com espera crescente;
    como o envio é por `seq`, nada se perde se o servidor ficar fora do ar (o banco local guarda os dias configurados).
-3. Um "batimento" leve a cada envio: snapshot atual resumido (CPU, memória, temperaturas, GPU, jogo, alertas não lidos).
 4. Opcional: o servidor responde com comandos pendentes (ex.: "investigar momento X"), sempre limitados ao que
    `[security]` desta máquina permite.
 
@@ -53,6 +67,7 @@ métricas e de hardware.
 ## Decisões
 
 - **Empurrar, não puxar**: o PC é quem conecta no servidor (funciona atrás de NAT, sem abrir portas nos PCs).
-- **HTTPS obrigatório** para o servidor central; o token nunca vai na URL.
+- **HTTPS** para servidor central fora da rede local; na LAN/VPN, HTTP é aceito (como o próprio painel). O token nunca
+  vai na URL, e o token da frota só serve para mandar batimento.
 - **Privacidade**: o pacote não leva linhas de comando completas nem logs inteiros por padrão; incidentes levam o
   relatório (que pode ter trechos de log). Uma opção `[fleet] send_logs = false` deve cortar `logs` e `cmdline`.

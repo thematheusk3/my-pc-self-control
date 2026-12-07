@@ -55,6 +55,10 @@ class Config:
     incidents: bool = True               # vigia do journal + investigador de incidentes
     allow_services: bool = True          # iniciar/parar/reiniciar serviços pelo painel (os do sistema dependem do polkit)
     allow_logs: bool = True              # aba Logs (lê o journal inteiro do sistema)
+    # frota: batimento para um servidor central (FROTA.md); vazio = desligado
+    fleet_server: str = ""
+    fleet_token: str = ""
+    fleet_interval: float = 15.0         # s entre batimentos
 
 
 def load(path: Path | None = None) -> Config:
@@ -70,6 +74,13 @@ def load(path: Path | None = None) -> Config:
     fan = raw.get("fan", {})
     update = raw.get("update", {})
     history = raw.get("history", {})
+    fleet = raw.get("fleet", {})
+    fleet_server = str(fleet.get("server", "")).strip()
+    fleet_token = str(fleet.get("token", "")).strip()
+    if fleet_server and not re.fullmatch(r"https?://[\w.:\[\]-]+(/[\w./-]*)?", fleet_server):
+        raise ValueError(f'[fleet] server inválido: "{fleet_server}" (ex.: http://192.168.1.10:8097)')
+    if fleet_server and not re.fullmatch(r"[\w.~+/=-]{16,200}", fleet_token):
+        raise ValueError("[fleet] token ausente ou inválido (use o token gerado no servidor central)")
     repo = str(update.get("repo", Config.update_repo))
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError(f'[update] repo inválido: "{repo}" (use o formato dono/repositorio)')
@@ -113,5 +124,8 @@ def load(path: Path | None = None) -> Config:
         incidents=bool(history.get("incidents", True)),
         allow_services=bool(security.get("allow_services", True)),
         allow_logs=bool(security.get("allow_logs", True)),
+        fleet_server=fleet_server,
+        fleet_token=fleet_token,
+        fleet_interval=max(5.0, float(fleet.get("interval", Config.fleet_interval))),
     )
     return cfg

@@ -155,7 +155,9 @@ O painel mantém um banco SQLite em `data/store.db` (configuração `[history]`)
 - **Serviços do sistema**: iniciar/parar pedem o polkit; sem uma regra para o usuário do painel o sistema recusa (os do
   usuário funcionam direto). Parar o próprio painel pelo painel é bloqueado.
 
-Vários computadores: veja [FROTA.md](FROTA.md).
+Vários computadores: veja [FROTA.md](FROTA.md). Para mostrar este PC numa tela central (ex.: a MultiCentral), preencha
+`[fleet]` no `config.toml` (modelo no `config.example.toml`): o painel manda um resumo (CPU, GPU, memória, jogo,
+música, alertas) a cada 15 s.
 
 ## Histórico e análise de processos
 

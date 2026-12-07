@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-07
+- **Frota: batimento para um servidor central.** Com `[fleet]` no `config.toml` (`server`, `token`, `interval`), o painel
+  manda a cada 15 s (mínimo 5) um resumo do PC para `POST {server}/api/fleet/heartbeat` com `Authorization: Bearer`:
+  CPU (uso e temperatura), memória, GPU dedicada (uso e temperatura), jogo e FPS, música tocando, alertas não lidos e
+  tempo ligado. Não saem processos, janela em foco, logs nem IPs. Se a central não responder, tenta de novo com espera
+  crescente (até 5 min) e registra o erro uma vez só. Primeiro uso: a tela da parede MultiCentral. Ver FROTA.md.
+
 ## 0.7.0 — 2026-11-15
 Equalizado com a versão Windows (0.14.1-win a 0.20.2-win):
 - **Atualizar agora** na aba Atualização: com versão nova, dois toques instalam a versão do GitHub pelo próprio painel; a

@@ -58,3 +58,11 @@ allow_apply = true   # botão "Atualizar agora" na aba Atualização: instala a 
 enabled = true
 days = 30            # eventos e métricas por minuto ficam N dias; o resumo por hora fica 1 ano; incidentes ficam
 incidents = true     # vigia do journal + investigador de incidentes (aba Incidentes)
+
+[fleet]
+# Batimento para um servidor central (ex.: a tela da parede MultiCentral): a cada `interval` s manda um resumo
+# (CPU, memória, GPU, jogo/FPS, música tocando, alertas não lidos). Sem processos, janela em foco, logs ou IPs.
+# Desligado enquanto `server` estiver vazio. HTTP só na rede local/VPN: o token vai no cabeçalho, sem criptografia.
+# server = "http://192.168.31.122:8097"
+# token = "..."        # gerado no servidor central
+# interval = 15        # mínimo 5

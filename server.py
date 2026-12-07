@@ -123,6 +123,11 @@ def main() -> None:
     if cfg.history_enabled:
         start_history(ctx, cfg)
     Sampler(ctx).start()
+    fleet_sender = None
+    if cfg.fleet_server:
+        from sm.fleet import Sender
+        fleet_sender = Sender(ctx)
+        fleet_sender.start()
     srv = make_server(ctx)
 
     log = logging.getLogger("self-monitoring")
@@ -151,6 +156,8 @@ def main() -> None:
             ctx.netmon.stop()
         if ctx.focus:
             ctx.focus.stop()
+        if fleet_sender:
+            fleet_sender.stop()
         for comp in (ctx.journal, ctx.investigator, ctx.hwinv, ctx.recorder):
             if comp:
                 comp.stop()
