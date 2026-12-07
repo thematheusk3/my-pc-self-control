@@ -66,6 +66,7 @@ def heartbeat(ctx) -> dict:
     media = (d.get("media") or {}).get("current") or {}
     return {
         "schema": SCHEMA, "sent": time.time(), "identity": identity(),
+        "name": ctx.config.fleet_name or None,  # a central junta no mesmo cartão o que vier com o mesmo nome
         "interval": ctx.config.fleet_interval,
         "uptime": _num((d.get("system") or {}).get("uptime"), 0),
         "cpu": {"usage": _num(cpu.get("total")), "temp": _num(cpu.get("temp"))},

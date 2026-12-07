@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — 2026-12-07
+- Frota: `[fleet] name` dá o nome do PC na central. Num dual boot, o mesmo `name` no Linux e no Windows faz a central
+  mostrar um cartão só (com o sistema que está ligado). O batimento também chegou ao Windows (0.21.0-win).
+
 ## 0.8.0 — 2026-12-07
 - **Frota: batimento para um servidor central.** Com `[fleet]` no `config.toml` (`server`, `token`, `interval`), o painel
   manda a cada 15 s (mínimo 5) um resumo do PC para `POST {server}/api/fleet/heartbeat` com `Authorization: Bearer`:

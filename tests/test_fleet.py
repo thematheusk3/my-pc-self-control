@@ -31,7 +31,7 @@ class HeartbeatTest(unittest.TestCase):
             "focus": {"window": "banco - senha"},
         }))
         self.assertEqual(hb["schema"], fleet.SCHEMA)
-        self.assertEqual((hb["interval"], hb["uptime"], hb["alerts_unread"]), (15.0, 3600, 2))
+        self.assertEqual((hb["interval"], hb["uptime"], hb["alerts_unread"], hb["name"]), (15.0, 3600, 2, None))
         self.assertEqual(hb["cpu"], {"usage": 12.3, "temp": 55.0})
         self.assertEqual(hb["memory"], {"usage": 43.2})
         self.assertEqual(hb["gpu"], {"name": "RX 6700", "usage": 97.5, "temp": 71.0})  # a dedicada, não a integrada
@@ -60,12 +60,19 @@ class ConfigTest(unittest.TestCase):
         c = self.load('[fleet]\nserver = "http://192.168.31.122:8097"\ntoken = "abcdefghijklmnop_-1"\ninterval = 1\n')
         self.assertEqual((c.fleet_server, c.fleet_interval), ("http://192.168.31.122:8097", 5.0))
 
+    def test_name(self):
+        c = self.load('[fleet]\nserver = "http://x:8097"\ntoken = "abcdefghijklmnop"\nname = " PC do Matheus "\n')
+        self.assertEqual(c.fleet_name, "PC do Matheus")
+        hb = fleet.heartbeat(NS(config=c, data={}, alerts=None))
+        self.assertEqual(hb["name"], "PC do Matheus")
+
     def test_rejects_bad(self):
         for text in ('[fleet]\nserver = "ftp://x"\ntoken = "abcdefghijklmnop"\n',
                      '[fleet]\nserver = "http://x/\\"><"\ntoken = "abcdefghijklmnop"\n',
                      '[fleet]\nserver = "http://x:8097"\n',                       # sem token
                      '[fleet]\nserver = "http://x:8097"\ntoken = "curto"\n',
-                     '[fleet]\nserver = "http://x:8097"\ntoken = "abc def ghi jkl mnop"\n'):
+                     '[fleet]\nserver = "http://x:8097"\ntoken = "abc def ghi jkl mnop"\n',
+                     '[fleet]\nname = "x\\ny"\n', '[fleet]\nname = "%s"\n' % ("a" * 41)):
             with self.assertRaises(ValueError, msg=text):
                 self.load(text)
 

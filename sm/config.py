@@ -59,6 +59,7 @@ class Config:
     fleet_server: str = ""
     fleet_token: str = ""
     fleet_interval: float = 15.0         # s entre batimentos
+    fleet_name: str = ""                 # nome na central; igual no Linux e no Windows (dual boot) = um cartão só
 
 
 def load(path: Path | None = None) -> Config:
@@ -81,6 +82,9 @@ def load(path: Path | None = None) -> Config:
         raise ValueError(f'[fleet] server inválido: "{fleet_server}" (ex.: http://192.168.1.10:8097)')
     if fleet_server and not re.fullmatch(r"[\w.~+/=-]{16,200}", fleet_token):
         raise ValueError("[fleet] token ausente ou inválido (use o token gerado no servidor central)")
+    fleet_name = str(fleet.get("name", "")).strip()
+    if len(fleet_name) > 40 or any(not c.isprintable() for c in fleet_name):
+        raise ValueError(f'[fleet] name inválido: "{fleet_name}" (até 40 caracteres, sem caracteres de controle)')
     repo = str(update.get("repo", Config.update_repo))
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError(f'[update] repo inválido: "{repo}" (use o formato dono/repositorio)')
@@ -127,5 +131,6 @@ def load(path: Path | None = None) -> Config:
         fleet_server=fleet_server,
         fleet_token=fleet_token,
         fleet_interval=max(5.0, float(fleet.get("interval", Config.fleet_interval))),
+        fleet_name=fleet_name,
     )
     return cfg
